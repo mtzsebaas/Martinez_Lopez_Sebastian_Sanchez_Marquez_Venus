@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GymBoot — Panel Operativo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f1f5f9; font-family: 'Segoe UI', system-ui, sans-serif; overflow-x: hidden; }
+        .sidebar { width: 250px; min-height: 100vh; background-color: #0f172a; color: #cbd5e1; position: fixed; top: 0; left: 0; z-index: 100; }
+        .sidebar .nav-link { color: #94a3b8; border-radius: 10px; padding: 11px 16px; margin-bottom: 4px; font-weight: 500; display: flex; align-items: center; gap: 10px; transition: all 0.2s; }
+        .sidebar .nav-link:hover { background-color: #1e293b; color: #fff; }
+        .sidebar .nav-link.active { background-color: #f59e0b; color: #0f172a; font-weight: 700; }
+        .main-content { margin-left: 250px; padding: 28px 32px; }
+        .kpi-card, .table-card { border: none; border-radius: 14px; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05); }
+        .table-card { overflow: hidden; }
+        .avatar-circle { width: 38px; height: 38px; border-radius: 50%; background-color: #f59e0b; color: #0f172a; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar d-flex flex-column justify-content-between p-3">
+    <div>
+        <div class="d-flex align-items-center gap-2 px-2 py-3 mb-3 border-bottom border-secondary border-opacity-25">
+            <i class="bi bi-lightning-charge-fill text-warning fs-4"></i>
+            <span class="fs-5 fw-bold text-white">GYMBOOT</span>
+        </div>
+
+        <ul class="nav flex-column" id="menuLateral">
+            <li class="nav-item" id="menuSocios">
+                <a class="nav-link active" href="#" onclick="cambiarSeccion('seccionSocios', this)">
+                    <i class="bi bi-people-fill"></i> Socios y Membresías
+                </a>
+            </li>
+            <li class="nav-item" id="menuCaja">
+                <a class="nav-link" href="#" onclick="cambiarSeccion('seccionCaja', this)">
+                    <i class="bi bi-credit-card-2-front-fill"></i> Caja y Cobros
+                </a>
+            </li>
+            <li class="nav-item" id="menuClases">
+                <a class="nav-link" href="#" onclick="cambiarSeccion('seccionClases', this)">
+                    <i class="bi bi-calendar2-week-fill"></i> Clases y Aforo
+                </a>
+            </li>
+            <li class="nav-item" id="menuEquipo">
+                <a class="nav-link" href="#" onclick="cambiarSeccion('seccionEquipo', this)">
+                    <i class="bi bi-person-badge-fill"></i> Equipo y Accesos
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="pt-3 border-top border-secondary border-opacity-25">
+        <div class="d-flex align-items-center gap-2 px-2 mb-3">
+            <div class="avatar-circle" id="avatarIniciales">U</div>
+            <div class="lh-sm overflow-hidden">
+                <div class="text-white fw-semibold small text-truncate" id="sidebarNombre">Usuario</div>
+                <small class="text-warning" style="font-size: 0.72rem;" id="sidebarRol">ROL</small>
+            </div>
+        </div>
+        <button onclick="cerrarSesion()" class="btn btn-outline-light btn-sm w-100 rounded-3">
+            <i class="bi bi-box-arrow-left me-1"></i> Cerrar Sesión
+        </button>
+    </div>
+</aside>
+
+<main class="main-content">
+    <div id="alertaGlobal" class="alert d-none shadow-sm border-0 rounded-3 mb-4" role="alert"></div>
+
+    <!-- ==================== 1. SOCIOS Y MEMBRESÍAS ==================== -->
+    <section id="seccionSocios">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h3 class="fw-bold text-dark mb-0">Socios y Membresías</h3>
+                <p class="text-muted small mb-0">Consulta el estatus de mensualidades, planes activos e inscripciones</p>
+            </div>
+            <button id="btnNuevoSocio" class="btn btn-dark fw-semibold px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#modalNuevoSocio">
+                <i class="bi bi-person-plus-fill me-1 text-warning"></i> Nuevo Socio
+            </button>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card kpi-card p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small">Socios Activos</span>
+                            <h3 class="fw-bold mb-0 mt-1" id="kpiActivos">0</h3>
+                        </div>
+                        <div class="bg-success bg-opacity-10 text-success p-3 rounded-3 fs-4"><i class="bi bi-person-check-fill"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card kpi-card p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small">Al Corriente del Mes</span>
+                            <h3 class="fw-bold mb-0 mt-1" id="kpiAlCorriente">0</h3>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-3 fs-4"><i class="bi bi-check-circle-fill"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card kpi-card p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small">Activos con Pago Pendiente</span>
+                            <h3 class="fw-bold text-danger mb-0 mt-1" id="kpiDeudores">0</h3>
+                        </div>
+                        <div class="bg-danger bg-opacity-10 text-danger p-3 rounded-3 fs-4"><i class="bi bi-exclamation-circle-fill"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card table-card">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark">Estatus de Mensualidades por Socio</span>
+                <input type="text" id="buscadorSocios" class="form-control form-control-sm w-auto" placeholder="Buscar socio..." onkeyup="filtrarSocios()">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th class="ps-3">Socio</th>
+                            <th>Contacto</th>
+                            <th>Plan</th>
+                            <th>Beneficios</th>
+                            <th>Vencimiento</th>
+                            <th>Mensualidad</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaClientes"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 2. CAJA Y COBROS ==================== -->
+    <section id="seccionCaja" class="d-none">
+        <div class="mb-4">
+            <h3 class="fw-bold text-dark mb-0">Caja y Renovaciones</h3>
+            <p class="text-muted small mb-0">Cálculo automático de mensualidades y control de vencimientos</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="card table-card p-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-cash-coin text-success me-2"></i>Cobrar Mensualidad</h5>
+                    <form onsubmit="enviarPago(event)">
+                        <input type="hidden" id="inputMembresiaPago" name="idMembresia" value="0">
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Seleccionar Socio</label>
+                            <select id="selectClientePago" name="idCliente" class="form-select" onchange="sincronizarPlanCliente()" required></select>
+                            <small id="infoMembresiaActual" class="text-muted d-block mt-1"></small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Plan de Membresía</label>
+                            <select id="selectPlanCotizar" name="idPlan" class="form-select" onchange="cotizarEnVivo()" required></select>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-5 mb-3">
+                                <label class="form-label small fw-semibold">Meses a Pagar</label>
+                                <input type="number" id="inputMeses" name="meses" class="form-control" value="1" min="1" max="12" oninput="cotizarEnVivo()" required>
+                            </div>
+                            <div class="col-7 mb-3">
+                                <label class="form-label small fw-semibold">Total Automático ($)</label>
+                                <input type="number" step="0.01" id="inputMontoPago" name="monto" class="form-control fw-bold text-success bg-light" readonly required>
+                            </div>
+                        </div>
+<div class="row">
+    <div class="col-5 mb-3">
+        <label class="form-label small fw-semibold">Forma de Pago</label>
+        <select id="selectMetodoPago" name="idMetodo" class="form-select" required></select>
+    </div>
+    <div class="col-7 mb-3">
+        <label class="form-label small fw-semibold">Periodo que Cubre</label>
+        <input type="hidden" name="mesCubierto" id="inputMesCubierto" value="">
+        <input type="text" id="textoPeriodoCubierto" class="form-control bg-light text-dark small fw-semibold" value="Diciembre 2026 (1 mes)" readonly>
+    </div>
+</div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold">Folio de Ticket</label>
+                            <input type="text" id="inputReferenciaPago" name="referencia" class="form-control" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 py-2 fw-bold rounded-3">Confirmar y Registrar Pago</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card table-card">
+                    <div class="card-header bg-white py-3 fw-bold text-dark">
+                        <i class="bi bi-clock-history text-warning me-2"></i>Membresías Próximas a Vencer (15 días)
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small text-uppercase text-muted">
+                                <tr>
+                                    <th class="ps-3">Socio</th>
+                                    <th>Teléfono</th>
+                                    <th>Plan</th>
+                                    <th>Vence</th>
+                                    <th>Restante</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaPorVencer"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 3. CLASES Y AFORO ==================== -->
+    <section id="seccionClases" class="d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h3 class="fw-bold text-dark mb-0" id="tituloClases">Clases Grupales y Asistencias</h3>
+                <p class="text-muted small mb-0">Acceso validado automáticamente según el plan y mensualidad del socio</p>
+            </div>
+            <span class="badge bg-white text-dark border px-3 py-2 shadow-sm" id="badgeCumplidos"></span>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card table-card p-4 mb-3">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-check2-square text-primary me-2"></i>Registrar Entrada a Clase</h5>
+                    <form onsubmit="enviarFormulario(event, '/api/asistencias/registrar', recargarTodo)">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Seleccionar Socio</label>
+                            <select id="selectClienteAsistencia" name="idCliente" class="form-select" onchange="filtrarClasesPorPlanSocio()" required></select>
+                        </div>
+
+                        <div id="avisoAccesoClases" class="alert py-2 px-3 small mb-3"></div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold">Clases Disponibles para su Plan</label>
+                            <select id="selectClaseAsistencia" name="idClase" class="form-select" required></select>
+                        </div>
+
+                        <button type="submit" id="btnConfirmarAsistencia" class="btn btn-primary w-100 py-2 fw-bold rounded-3">Confirmar Asistencia</button>
+                    </form>
+                </div>
+
+                <!-- Consulta rápida de mensualidad disponible para TODOS (Gerente, Recepción y Coach) -->
+                <div class="card table-card p-4">
+                    <h6 class="fw-bold mb-2">Consulta Rápida de Mensualidad</h6>
+                    <p class="text-muted small mb-3">Verifica el plan y vigencia de pago de cualquier socio.</p>
+                    <div class="input-group">
+                        <select id="selectVerificarSocio" class="form-select form-select-sm"></select>
+                        <button class="btn btn-dark btn-sm" type="button" onclick="consultarEstatusSocio()">Consultar</button>
+                    </div>
+                    <div id="resultadoEstatusSocio" class="mt-2 small fw-semibold"></div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card table-card">
+                    <div class="card-header bg-white py-3 fw-bold text-dark">
+                        <span id="encabezadoTablaClases">Horarios y Cupo Disponible Hoy</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small text-uppercase text-muted">
+                                <tr>
+                                    <th class="ps-3">Clase</th>
+                                    <th>Día</th>
+                                    <th>Horario</th>
+                                    <th>Entrenador</th>
+                                    <th>Ocupación</th>
+                                    <th>Disponibles</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaClases"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 4. EQUIPO Y ACCESOS ==================== -->
+    <section id="seccionEquipo" class="d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h3 class="fw-bold text-dark mb-0">Equipo y Seguridad</h3>
+                <p class="text-muted small mb-0">Gestión de personal, credenciales y registro de actividad</p>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-dark btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalPassword">
+                    <i class="bi bi-key-fill me-1"></i> Cambiar Contraseña
+                </button>
+                <button class="btn btn-dark btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalNuevoEmpleado">
+                    <i class="bi bi-person-plus-fill me-1 text-warning"></i> Nuevo Colaborador
+                </button>
+            </div>
+        </div>
+
+        <div class="card table-card mb-4">
+            <div class="card-header bg-white py-3 fw-bold text-dark">Personal y Cuentas Activas</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th class="ps-3">Colaborador</th>
+                            <th>Puesto</th>
+                            <th>Usuario</th>
+                            <th>Perfil</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaEmpleados"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card table-card">
+            <div class="card-header bg-white py-3 fw-bold text-dark">Historial de Movimientos en Cuentas</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th class="ps-3">Fecha y Hora</th>
+                            <th>Usuario</th>
+                            <th>Dato Modificado</th>
+                            <th>Valor Anterior</th>
+                            <th>Valor Nuevo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaBitacora"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- MODALES -->
+<div class="modal fade" id="modalNuevoSocio" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">Inscribir Nuevo Socio</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="enviarFormularioModal(event, '/api/clientes/registrar', 'modalNuevoSocio')">
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Nombre(s)</label>
+                        <input type="text" name="nombre" class="form-control" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-2">
+                            <label class="form-label small fw-semibold">Primer Apellido</label>
+                            <input type="text" name="primerAp" class="form-control" required>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <label class="form-label small fw-semibold">Segundo Apellido</label>
+                            <input type="text" name="segundoAp" class="form-control">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Fecha de Nacimiento</label>
+                        <input type="date" name="fechaNac" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Correo Electrónico</label>
+                        <input type="email" name="correo" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Teléfono</label>
+                        <input type="text" name="telefono" class="form-control" maxlength="15" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-dark fw-bold">Guardar Socio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalNuevoEmpleado" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">Alta de Colaborador</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="enviarFormularioModal(event, '/api/usuarios/registrar', 'modalNuevoEmpleado')">
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small fw-semibold">Nombre(s)</label><input type="text" name="nombre" class="form-control" required></div>
+                    <div class="row">
+                        <div class="col-6 mb-2"><label class="form-label small fw-semibold">Primer Apellido</label><input type="text" name="primerAp" class="form-control" required></div>
+                        <div class="col-6 mb-2"><label class="form-label small fw-semibold">Segundo Apellido</label><input type="text" name="segundoAp" class="form-control"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-2"><label class="form-label small fw-semibold">Fecha Nacimiento</label><input type="date" name="fechaNac" class="form-control" required></div>
+                        <div class="col-6 mb-2"><label class="form-label small fw-semibold">Correo</label><input type="email" name="correo" class="form-control" required></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-2"><label class="form-label small fw-semibold">Puesto</label><select id="selectPuesto" name="idPuesto" class="form-select"></select></div>
+                        <div class="col-6 mb-2"><label class="form-label small fw-semibold">Nivel de Acceso</label><select id="selectRol" name="idRol" class="form-select"></select></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-2"><label class="form-label small fw-semibold">Usuario</label><input type="text" name="username" class="form-control" required></div>
+                        <div class="col-6 mb-2"><label class="form-label small fw-semibold">Contraseña Inicial</label><input type="password" name="password" class="form-control" required></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-dark fw-bold">Crear Cuenta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalPassword" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h6 class="modal-title fw-bold">Restablecer Contraseña</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="enviarFormularioModal(event, '/api/usuarios/password', 'modalPassword')">
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small fw-semibold">Usuario</label><input type="text" name="username" class="form-control" placeholder="ej. recep_laura" required></div>
+                    <div class="mb-2"><label class="form-label small fw-semibold">Nueva Contraseña</label><input type="password" name="nuevaPassword" class="form-control" placeholder="Mínimo 6 caracteres" required></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-dark btn-sm w-100 fw-bold">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const userRaw = sessionStorage.getItem('gymboot_user');
+if (!userRaw) window.location.href = '/login.html';
+
+const usuarioActual = JSON.parse(userRaw);
+document.getElementById('sidebarNombre').textContent = usuarioActual.nombre_completo;
+document.getElementById('sidebarRol').textContent = usuarioActual.nombre_rol;
+document.getElementById('avatarIniciales').textContent = usuarioActual.nombre_completo.charAt(0).toUpperCase();
+
+let listaClientesCache = [];
+let listaPlanesCache = [];
+let listaClasesCache = [];
+
+function cambiarSeccion(idSeccion, linkEl) {
+    document.querySelectorAll('main section').forEach(s => s.classList.add('d-none'));
+    document.getElementById(idSeccion).classList.remove('d-none');
+    document.querySelectorAll('#menuLateral .nav-link').forEach(a => a.classList.remove('active'));
+    if (linkEl) linkEl.classList.add('active');
+}
+
+function aplicarPermisosRol() {
+    const rol = (usuarioActual.nombre_rol || '').toUpperCase();
+    if (rol.includes('RECEPCION')) {
+        document.getElementById('menuEquipo').classList.add('d-none');
+    } else if (rol.includes('ENTRENADOR') || rol.includes('COACH')) {
+        // El Coach puede ver Clases y también consultar el estatus de mensualidades en Socios (sin botón de alta ni Caja)
+        document.getElementById('menuCaja').classList.add('d-none');
+        document.getElementById('menuEquipo').classList.add('d-none');
+        document.getElementById('btnNuevoSocio').classList.add('d-none');
+
+        const linkClases = document.querySelector('#menuClases .nav-link');
+        cambiarSeccion('seccionClases', linkClases);
+        document.getElementById('tituloClases').textContent = 'Mis Clases y Asistencias';
+        document.getElementById('encabezadoTablaClases').textContent = 'Clases Asignadas a Mi Horario';
+    }
+}
+
+function cerrarSesion() {
+    sessionStorage.removeItem('gymboot_user');
+    window.location.href = '/login.html';
+}
+
+function formatearFecha(valor, conHora = false) {
+    if (!valor) return '';
+    const d = new Date(valor);
+    if (isNaN(d)) return valor;
+    const opc = { day: '2-digit', month: '2-digit', year: 'numeric' };
+    if (conHora) Object.assign(opc, { hour: '2-digit', minute: '2-digit', hour12: true });
+    return d.toLocaleString('es-MX', opc);
+}
+const formatearHora = h => (h ? String(h).slice(0, 5) : '');
+
+function limpiarError(msg) {
+    msg = String(msg || '');
+    if (msg.includes('pago_referencia_key')) return 'Esa referencia de pago ya fue utilizada. Intenta con otra.';
+    if (msg.includes('persona_correo_key'))  return 'Ya existe una persona registrada con ese correo.';
+    if (msg.includes('usuario_username_key')) return 'Ese nombre de usuario ya está en uso.';
+    // Para el resto, quita el detalle técnico (Detail / Where)
+    return msg.split(/\s*(?:Detail|Detalle|Where|Dónde):/)[0].trim() || 'No se pudo completar la operación.';
+}
+
+function celdaSecreta(valor) {
+    if (valor == null || valor === '') return '';
+    if (String(valor).startsWith('CONTRASEÑA_')) return valor; // registros viejos
+    const seguro = String(valor).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    return `<span class="font-monospace" data-valor="${seguro}">••••••••</span>
+            <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-secondary" onclick="alternarSecreto(this)" title="Mostrar/ocultar">
+                <i class="bi bi-eye"></i></button>`;
+}
+
+function alternarSecreto(btn) {
+    const span = btn.previousElementSibling;
+    const oculto = span.textContent.startsWith('•');
+    span.textContent = oculto ? span.dataset.valor : '••••••••';
+    btn.querySelector('i').className = oculto ? 'bi bi-eye-slash' : 'bi bi-eye';
+}
+
+function mostrarAlerta(texto, esError = false) {
+    const alerta = document.getElementById('alertaGlobal');
+    alerta.className = esError ? 'alert alert-danger shadow-sm border-0 rounded-3 mb-4' : 'alert alert-success shadow-sm border-0 rounded-3 mb-4';
+    alerta.textContent = esError ? limpiarError(texto) : texto;
+    alerta.classList.remove('d-none');
+    setTimeout(() => alerta.classList.add('d-none'), 6000);
+}
+
+async function enviarFormulario(e, url, callback) {
+    e.preventDefault();
+    const params = new URLSearchParams(new FormData(e.target));
+    const res = await fetch(url, { method: 'POST', body: params });
+    const data = await res.json();
+    if (res.ok) {
+        mostrarAlerta(data.mensaje, false);
+        if (callback) await callback();
+    } else {
+        mostrarAlerta(data.error || 'No se pudo completar la operación.', true);
+    }
+}
+
+async function enviarPago(e) {
+    e.preventDefault();
+    const params = new URLSearchParams(new FormData(e.target));
+    const res = await fetch('/api/pagos/registrar', { method: 'POST', body: params });
+    const data = await res.json();
+    if (res.ok) {
+        mostrarAlerta(data.mensaje, false);
+        generarFolioAutomatico();
+        await recargarTodo();
+    } else {
+        mostrarAlerta(data.error || 'No se pudo registrar el cobro.', true);
+        generarFolioAutomatico();
+    }
+}
+
+async function enviarFormularioModal(e, url, modalId) {
+    e.preventDefault();
+    const params = new URLSearchParams(new FormData(e.target));
+    const res = await fetch(url, { method: 'POST', body: params });
+    const data = await res.json();
+    if (res.ok) {
+        bootstrap.Modal.getInstance(document.getElementById(modalId)).hide();
+        mostrarAlerta(data.mensaje, false);
+        e.target.reset();
+        await recargarTodo();
+    } else {
+        mostrarAlerta(data.error || 'No se pudo completar la operación.', true);
+    }
+}
+
+function generarFolioAutomatico() {
+    const num = Math.floor(100 + Math.random() * 900);
+    document.getElementById('inputReferenciaPago').value = 'PAG-' + num;
+
+    const hoy = new Date();
+    document.getElementById('inputMesCubierto').value =
+        hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0');
+}
+
+async function cargarCatalogos() {
+    const res = await fetch('/api/catalogos');
+    const cat = await res.json();
+    listaPlanesCache = cat.planes || [];
+
+    document.getElementById('selectPlanCotizar').innerHTML = listaPlanesCache.map(p =>
+        `<option value="${p.id_plan}">${p.nombre} — $${p.precio_mes}/mes (${p.descripcion})</option>`
+    ).join('');
+
+    document.getElementById('selectMetodoPago').innerHTML = (cat.metodos || []).map(m =>
+        `<option value="${m.id_metodo}">${m.nombre}</option>`
+    ).join('');
+
+    document.getElementById('selectPuesto').innerHTML = (cat.puestos || []).map(p =>
+        `<option value="${p.id_puesto}">${p.nombre}</option>`
+    ).join('');
+
+    document.getElementById('selectRol').innerHTML = (cat.roles || []).map(r =>
+        `<option value="${r.id_rol}">${r.nombre_rol}</option>`
+    ).join('');
+
+    generarFolioAutomatico();
+    await cotizarEnVivo();
+}
+
+async function cotizarEnVivo() {
+    const selectPlan = document.getElementById('selectPlanCotizar');
+    const idPlan = selectPlan.value;
+    const meses = parseInt(document.getElementById('inputMeses').value) || 1;
+
+    // Actualiza el texto visual del periodo cubierto
+    const nombresMeses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const hoy = new Date();
+    const totalMesIdx = hoy.getMonth() + meses - 1;
+    const mesFinNombre = nombresMeses[totalMesIdx % 12] + ' ' + (hoy.getFullYear() + Math.floor(totalMesIdx / 12));
+    const inicioTxt = nombresMeses[hoy.getMonth()] + ' ' + hoy.getFullYear();
+    document.getElementById('textoPeriodoCubierto').value = meses === 1
+        ? `${inicioTxt} (1 mes)`
+        : `${inicioTxt} a ${mesFinNombre} (${meses} meses)`;
+
+    if (!idPlan) return;
+
+    try {
+        const res = await fetch(`/api/cotizar?idPlan=${idPlan}&meses=${meses}`);
+        const data = await res.json();
+        document.getElementById('inputMontoPago').value = data.total_a_pagar;
+    } catch (e) {
+        const planObj = listaPlanesCache.find(p => p.id_plan == idPlan);
+        if (planObj) document.getElementById('inputMontoPago').value = (planObj.precio_mes * meses).toFixed(2);
+    }
+}
+
+function sincronizarPlanCliente() {
+    const idSel = parseInt(document.getElementById('selectClientePago').value);
+    const cliente = listaClientesCache.find(c => c.id_persona === idSel);
+    if (!cliente) return;
+
+    const idMemb = cliente.id_membresia_actual > 0 ? cliente.id_membresia_actual : 0;
+    document.getElementById('inputMembresiaPago').value = idMemb;
+    document.getElementById('infoMembresiaActual').textContent = idMemb > 0
+        ? `Renovación de membresía activa (${cliente.plan_actual})`
+        : 'Primera contratación de membresía para este socio';
+
+    const planMatch = listaPlanesCache.find(p => p.nombre.toLowerCase() === (cliente.plan_actual || '').toLowerCase());
+    if (planMatch) {
+        document.getElementById('selectPlanCotizar').value = planMatch.id_plan;
+    }
+    cotizarEnVivo();
+}
+
+function filtrarClasesPorPlanSocio() {
+    const idSel = parseInt(document.getElementById('selectClienteAsistencia').value);
+    const cliente = listaClientesCache.find(c => c.id_persona === idSel);
+    const aviso = document.getElementById('avisoAccesoClases');
+    const selectClase = document.getElementById('selectClaseAsistencia');
+    const btn = document.getElementById('btnConfirmarAsistencia');
+
+    if (!cliente) return;
+
+    const plan = (cliente.plan_actual || '').toLowerCase();
+    const tieneClases = plan.includes('estándar') || plan.includes('estandar') || plan.includes('premium');
+
+    if (!cliente.al_corriente) {
+        aviso.className = 'alert alert-danger py-2 px-3 small mb-3';
+        aviso.textContent = 'Mensualidad pendiente: el socio debe cubrir su pago en Caja antes de ingresar.';
+        selectClase.innerHTML = '<option value="">Sin acceso (pago pendiente)</option>';
+        selectClase.disabled = true;
+        btn.disabled = true;
+    } else if (!tieneClases) {
+        aviso.className = 'alert alert-warning py-2 px-3 small mb-3';
+        aviso.textContent = `Plan ${cliente.plan_actual}: solo incluye sala de pesas y cardio (no incluye clases grupales).`;
+        selectClase.innerHTML = '<option value="">No disponible en Plan Básico</option>';
+        selectClase.disabled = true;
+        btn.disabled = true;
+    } else {
+        aviso.className = 'alert alert-success py-2 px-3 small mb-3';
+        aviso.textContent = `Plan ${cliente.plan_actual} vigente: acceso habilitado a clases grupales.`;
+        selectClase.disabled = false;
+        btn.disabled = false;
+        selectClase.innerHTML = listaClasesCache.map(cl =>
+            `<option value="${cl.id_clase}">${cl.clase} — ${cl.dia_semana} (${cl.lugares_disponibles} libres)</option>`
+        ).join('');
+    }
+}
+
+async function consultarEstatusSocio() {
+    const idCliente = parseInt(document.getElementById('selectVerificarSocio').value);
+    const cliente = listaClientesCache.find(c => c.id_persona === idCliente);
+    const res = await fetch(`/api/clientes/${idCliente}/al-corriente`);
+    const data = await res.json();
+    const div = document.getElementById('resultadoEstatusSocio');
+    const planTxt = cliente ? ` | Plan: ${cliente.plan_actual}` : '';
+
+    if (data.al_corriente) {
+        div.className = 'mt-2 small fw-bold text-success';
+        div.textContent = `Al corriente${planTxt} (Vence: ${formatearFecha(cliente?.fecha_vencimiento) || 'N/A'})`;
+    } else {
+        div.className = 'mt-2 small fw-bold text-danger';
+        div.textContent = `Mensualidad pendiente${planTxt}`;
+    }
+}
+
+function obtenerBeneficiosPlan(nombrePlan) {
+    const p = (nombrePlan || '').toLowerCase();
+    if (p.includes('premium')) return 'Pesas, cardio, clases y entrenador';
+    if (p.includes('estándar') || p.includes('estandar')) return 'Pesas, cardio y clases grupales';
+    if (p.includes('básico') || p.includes('basico')) return 'Solo sala de pesas y cardio';
+    return 'Sin plan asignado';
+}
+
+function renderizarTablaClientes(lista) {
+    document.getElementById('tablaClientes').innerHTML = lista.map(c => `
+        <tr>
+            <td class="ps-3">
+                <div class="fw-semibold text-dark">${c.nombre_completo}</div>
+                <small class="text-muted">${c.correo}</small>
+            </td>
+            <td class="small">${c.telefono}</td>
+            <td><span class="badge bg-light text-dark border">${c.plan_actual}</span></td>
+            <td class="small text-muted">${obtenerBeneficiosPlan(c.plan_actual)}</td>
+            <td class="small">${formatearFecha(c.fecha_vencimiento) || 'Sin vigencia'}</td>
+            <td><span class="badge ${c.al_corriente ? 'bg-success' : 'bg-danger'}">${c.al_corriente ? 'Al corriente' : 'Pendiente'}</span></td>
+        </tr>
+    `).join('');
+}
+
+function filtrarSocios() {
+    const texto = document.getElementById('buscadorSocios').value.toLowerCase();
+    const filtrados = listaClientesCache.filter(c =>
+        c.nombre_completo.toLowerCase().includes(texto) || c.correo.toLowerCase().includes(texto)
+    );
+    renderizarTablaClientes(filtrados);
+}
+
+async function recargarTodo() {
+    try {
+        listaClientesCache = await (await fetch('/api/clientes')).json();
+        renderizarTablaClientes(listaClientesCache);
+        document.getElementById('kpiActivos').textContent = listaClientesCache.filter(c => c.estado_cliente === 'ACTIVO').length;
+        document.getElementById('kpiAlCorriente').textContent = listaClientesCache.filter(c => c.al_corriente).length;
+
+        const opcionesClientes = listaClientesCache.map(c =>
+            `<option value="${c.id_persona}">${c.nombre_completo} — ${c.plan_actual} (${c.al_corriente ? 'Al corriente' : 'Pendiente'})</option>`
+        ).join('');
+        document.getElementById('selectClientePago').innerHTML = opcionesClientes;
+        document.getElementById('selectClienteAsistencia').innerHTML = opcionesClientes;
+        document.getElementById('selectVerificarSocio').innerHTML = opcionesClientes;
+        sincronizarPlanCliente();
+    } catch (e) { console.error(e); }
+
+    try {
+        const deudores = await (await fetch('/api/reportes/deudores')).json();
+        document.getElementById('kpiDeudores').textContent = Array.isArray(deudores) ? deudores.length : 0;
+
+        const porVencer = await (await fetch('/api/membresias/por-vencer?dias=15')).json();
+        document.getElementById('tablaPorVencer').innerHTML = (!Array.isArray(porVencer) || porVencer.length === 0)
+            ? '<tr><td colspan="5" class="text-center text-muted py-4">No hay membresías próximas a vencer</td></tr>'
+            : porVencer.map(v => `
+                <tr>
+                    <td class="ps-3 fw-semibold">${v.nombre_cliente}</td>
+                    <td class="small">${v.telefono}</td>
+                    <td>${v.nombre_plan}</td>
+                    <td class="small">${formatearFecha(v.fecha_vencimiento)}</td>
+                    <td><span class="badge bg-danger">${v.dias_restantes} días</span></td>
+                </tr>
+            `).join('');
+    } catch (e) { console.error(e); }
+
+    try {
+        let clases = await (await fetch('/api/clases')).json();
+        const rolActual = (usuarioActual.nombre_rol || '').toUpperCase();
+        if (rolActual.includes('ENTRENADOR') || rolActual.includes('COACH')) {
+            const primerNombre = usuarioActual.nombre_completo.trim().split(' ')[0].toLowerCase();
+            clases = clases.filter(cl => cl.instructor && cl.instructor.toLowerCase().includes(primerNombre));
+        }
+        listaClasesCache = clases;
+
+        document.getElementById('tablaClases').innerHTML = clases.map(cl => `
+            <tr>
+                <td class="ps-3 fw-semibold">${cl.clase}</td>
+                <td>${cl.dia_semana}</td>
+                <td class="small">${formatearHora(cl.hora_inicio)} - ${formatearHora(cl.hora_fin)}</td>
+                <td class="small">${cl.instructor}</td>
+                <td>${cl.inscritos_hoy} / ${cl.cupo_maximo}</td>
+                <td><span class="badge ${cl.lugares_disponibles > 0 ? 'bg-success' : 'bg-danger'}">${cl.lugares_disponibles} lugares</span></td>
+            </tr>
+        `).join('');
+
+        filtrarClasesPorPlanSocio();
+
+        const cumplidos = await (await fetch('/api/reportes/cumplidos')).json();
+        document.getElementById('badgeCumplidos').textContent = `${Array.isArray(cumplidos) ? cumplidos.length : 0} asistencias vigentes hoy`;
+    } catch (e) { console.error(e); }
+
+    const rolAdmin = (usuarioActual.nombre_rol || '').toUpperCase();
+    if (rolAdmin.includes('ADMIN') || rolAdmin.includes('GERENTE')) {
+        try {
+            const emps = await (await fetch('/api/empleados')).json();
+            document.getElementById('tablaEmpleados').innerHTML = emps.map(e => `
+                <tr>
+                    <td class="ps-3 fw-semibold">${e.empleado}</td>
+                    <td>${e.puesto}</td>
+                    <td class="small text-muted">${e.username}</td>
+                    <td><span class="badge bg-light text-dark border">${e.rol}</span></td>
+                    <td><span class="badge ${e.estado_usuario === 'ACTIVO' ? 'bg-success' : 'bg-secondary'}">${e.estado_usuario}</span></td>
+                </tr>
+            `).join('');
+
+            const bit = await (await fetch('/api/bitacora')).json();
+            document.getElementById('tablaBitacora').innerHTML = bit.map(b => `
+                <tr>
+                    <td class="ps-3 small">${formatearFecha(b.fecha, true)}</td>
+                    <td class="fw-semibold">${b.usuario}</td>
+                    <td>${b.campo_cambiado}</td>
+                    <td class="text-muted small">${b.campo_cambiado === 'password' ? celdaSecreta(b.valor_anterior) : (b.valor_anterior ?? '')}</td>
+                    <td class="small">${b.campo_cambiado === 'password' ? celdaSecreta(b.valor_nuevo) : (b.valor_nuevo ?? '')}</td>
+                </tr>
+            `).join('');
+        } catch (e) { console.error(e); }
+    }
+}
+
+aplicarPermisosRol();
+cargarCatalogos().then(recargarTodo);
+</script>
+</body>
+</html>
